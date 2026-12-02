@@ -1,0 +1,39 @@
+/*
+ * Grupo 10 - Ejercicio 2 (Selectivo): Aumento salarial segun categoria (Tabla 2.6).
+ * Categoria 1: 15%, Categoria 2: 10%, Categoria 3: 8%, Categoria 4: 7%.
+ * Imprime la categoria del trabajador y su nuevo sueldo.
+ *
+ * Juego de pruebas 1:
+ *   Entradas: 1, 1000.0
+ *   Salidas esperadas: 1, 1150.0
+ *
+ * Juego de pruebas 2:
+ *   Entradas: 3, 2500.0
+ *   Salidas esperadas: 3, 2700.0
+ */
+main {
+    int categoria;
+    float sueldo, nuevoSueldo;
+
+    cin >> categoria;
+    cin >> sueldo;
+    if categoria == 1 then
+        nuevoSueldo = sueldo * 1.15;
+    else
+        if categoria == 2 then
+            nuevoSueldo = sueldo * 1.10;
+        else
+            if categoria == 3 then
+                nuevoSueldo = sueldo * 1.08;
+            else
+                if categoria == 4 then
+                    nuevoSueldo = sueldo * 1.07;
+                else
+                    nuevoSueldo = sueldo;
+                end
+            end
+        end
+    end
+    cout << categoria;
+    cout << nuevoSueldo;
+}

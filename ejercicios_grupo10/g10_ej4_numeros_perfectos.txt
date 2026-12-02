@@ -1,0 +1,32 @@
+/*
+ * Grupo 10 - Ejercicio 4 (Repetitivo): Numeros perfectos menores o iguales que N.
+ * Un numero es perfecto si la suma de sus divisores propios positivos es igual al numero.
+ * (100% compatible con TM.C entero de referencia)
+ *
+ * Juego de pruebas 1:
+ *   Entradas: 30
+ *   Salidas esperadas: 6, 28
+ *
+ * Juego de pruebas 2:
+ *   Entradas: 500
+ *   Salidas esperadas: 6, 28, 496
+ */
+main {
+    int n, num = 2, div, suma;
+
+    cin >> n;
+    while num <= n
+        suma = 1;
+        div = 2;
+        while div * 2 <= num
+            if num % div == 0 then
+                suma = suma + div;
+            end
+            div++;
+        end
+        if suma == num then
+            cout << num;
+        end
+        num++;
+    end
+}

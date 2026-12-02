@@ -673,6 +673,171 @@ button[onclick="guardarComo()"] svg {
     overflow-wrap: anywhere;
 }
 
+/* --- FASE 5: CÓDIGO INTERMEDIO (.tm/.ci) Y CONSOLA TM --- */
+.tm-resumen {
+    background: #161b26;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #e5e7eb;
+}
+
+.tm-details {
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    background: #0f131c;
+}
+
+.tm-details > summary {
+    cursor: pointer;
+    color: #9381ff;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.codigo-tm-raw,
+.codigo-ci {
+    background: #0b0e14;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    margin: 8px 0;
+    font-family: 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #e0e7ff;
+    overflow-x: auto;
+    white-space: pre;
+}
+
+.badge-tm {
+    display: inline-block;
+    min-width: 54px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: bold;
+    background: rgba(123, 97, 255, 0.2);
+    color: #c4b5fd;
+    border: 1px solid #7b61ff;
+    text-align: center;
+}
+
+.tm-toolbar-exec {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.tm-estado-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    background: #1f2430;
+    border: 1px solid var(--border);
+    color: #d1d5db;
+}
+
+.tm-estado-badge.estado-ok {
+    border-color: #4ec9b0;
+    color: #4ec9b0;
+}
+
+.tm-estado-badge.estado-espera {
+    border-color: #d7ba7d;
+    color: #d7ba7d;
+}
+
+.tm-estado-badge.estado-error,
+.tm-estado-badge.estado-bloqueado {
+    border-color: #f44336;
+    color: #f44336;
+}
+
+.tm-input-lote {
+    flex: 1;
+    min-width: 220px;
+    background: #0b0e14;
+    border: 1px solid var(--border);
+    color: #e5e7eb;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+}
+
+.btn-tm-stop,
+#tm-input-bar button {
+    background: #1f2430;
+    border: 1px solid var(--border);
+    color: #ffffff;
+    padding: 5px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.btn-tm-stop:hover:not(:disabled),
+#tm-input-bar button:hover {
+    background: var(--accent);
+}
+
+.btn-tm-stop:disabled,
+#btn-ejecutar:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.tm-consola {
+    background: #0b0e14;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    min-height: 75px;
+    white-space: pre-wrap;
+    font-family: 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.tm-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+
+.tm-input-bar label {
+    color: #d7ba7d;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.tm-input-bar input {
+    background: #0b0e14;
+    border: 1px solid var(--accent);
+    color: #ffffff;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-family: 'Consolas', monospace;
+    font-size: 12px;
+    min-width: 180px;
+}
+
+.tm-input-error {
+    color: #f44336;
+    font-size: 12px;
+}
+
 /* La capa de color y el textarea deben tener las mismas métricas de texto. */
 #editor, #highlighting-content {
     font-weight: normal;

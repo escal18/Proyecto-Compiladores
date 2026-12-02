@@ -1,0 +1,22 @@
+/*
+ * Grupo 10 - Ejercicio 1 (Secuencial): Perimetro y area de un rectangulo.
+ * Dado base y altura, calcula e imprime el perimetro y el area.
+ *
+ * Juego de pruebas 1:
+ *   Entradas: 5.0, 3.0
+ *   Salidas esperadas: 16.0, 15.0
+ *
+ * Juego de pruebas 2:
+ *   Entradas: 7.5, 4.2
+ *   Salidas esperadas: 23.4, 31.5
+ */
+main {
+    float base, altura, perimetro, area;
+
+    cin >> base;
+    cin >> altura;
+    perimetro = 2.0 * (base + altura);
+    area = base * altura;
+    cout << perimetro;
+    cout << area;
+}

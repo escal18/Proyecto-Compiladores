@@ -1,5 +1,53 @@
 let archivosAbiertos = [];
 let idActivo = null;
+let sesionTmActiva = null;
+
+function desbloquearEjecucion() {
+    const btnEjecutar = document.getElementById('btn-ejecutar');
+    if (btnEjecutar) btnEjecutar.disabled = false;
+}
+
+function limpiarVistasCodigoYEjecucion(mensaje = 'Corrige los errores antes de generar código o ejecutar.') {
+    if (sesionTmActiva && eel?.detener_ejecucion_tm) {
+        const idPrevio = sesionTmActiva;
+        sesionTmActiva = null;
+        try { eel.detener_ejecucion_tm(idPrevio)(); } catch (_) {}
+    } else {
+        sesionTmActiva = null;
+    }
+
+    const seguro = escaparHtml(mensaje);
+    const tabTm = document.getElementById('tab-intermedio');
+    if (tabTm) {
+        tabTm.innerHTML = seguro;
+        tabTm.innerText = mensaje;
+    }
+    const tabCi = document.getElementById('tab-ci');
+    if (tabCi) {
+        tabCi.innerHTML = seguro;
+        tabCi.innerText = mensaje;
+    }
+
+    const consola = document.getElementById('tm-consola');
+    if (consola) {
+        consola.innerHTML = seguro;
+        consola.innerText = mensaje;
+        consola.style.color = '#f44336';
+    }
+    const estado = document.getElementById('tm-estado');
+    if (estado) {
+        estado.innerText = 'Bloqueado por errores';
+        estado.className = 'tm-estado-badge estado-bloqueado';
+    }
+    const inputBar = document.getElementById('tm-input-bar');
+    if (inputBar) inputBar.style.display = 'none';
+    const inputErr = document.getElementById('tm-input-error');
+    if (inputErr) inputErr.innerText = '';
+    const btnStop = document.getElementById('btn-detener-tm');
+    if (btnStop) btnStop.disabled = true;
+    const btnEjecutar = document.getElementById('btn-ejecutar');
+    if (btnEjecutar) btnEjecutar.disabled = true;
+}
 
 async function nuevo() {
     const id = Date.now();
@@ -26,6 +74,7 @@ function seleccionarArchivo(id) {
     const archivo = archivosAbiertos.find(a => a.id === id);
     if (archivo) {
         document.getElementById('editor').value = archivo.contenido;
+        desbloquearEjecucion();
         actualizarEditor();
         actualizarPestañas();
     }
@@ -132,6 +181,7 @@ function actualizarEditor() {
         highlight.style.display = 'block';
         highlight.style.top = `${(filaActual - 1) * 24 + 10}px`;
     }
+    desbloquearEjecucion();
 
     const totalLineas = texto.split(/\r?\n/).length;
     let numerosHtml = "";
@@ -181,7 +231,6 @@ async function compilar(fase) {
     const codigo = document.getElementById('editor').value;
     const res = await eel.ejecutar_fase_compilador(fase, codigo)();
 
-    // Mapeo de IDs de la interfaz
     const tabMap = {
         'lexico': 'tab-lexico',
         'sintactico': 'tab-sintactico',
@@ -195,71 +244,160 @@ async function compilar(fase) {
         'intermedio': 'err-intermedio'
     };
 
-   // (AQUÍ ESTÁ EL CAMBIO PARA EL ÁRBOL)
     const displayArea = document.getElementById(tabMap[fase]);
 
     if (fase === 'lexico' && Array.isArray(res.resultado)) {
         displayArea.innerHTML = generarTablaTokens(res.resultado);
     } else if (['sintactico', 'semantico'].includes(fase) && res.resultado && typeof res.resultado === 'object') {
-        // Esta es la línea que evita el [object Object]
         displayArea.innerHTML = `<div class="ast-container">${renderizarArbol(res.resultado)}</div>`;
-    } else {
+    } else if (fase !== 'intermedio' || !res.tm_generado) {
         displayArea.innerText = res.resultado || "";
     }
 
     const mostrarErrores = (id, errores, mensaje = '0 errores detectados.') => {
         const area = document.getElementById(id);
+        if (!area) return;
         area.innerText = errores.length ? errores.map(e =>
-            `Error en Línea ${e.linea}, Columna ${e.columna ?? 'N/A'}: ${e.desc}`
+            `Error en Línea ${e.linea ?? 'N/A'}, Columna ${e.columna ?? 'N/A'}: ${e.desc}`
         ).join('\n') : mensaje;
         area.style.color = errores.length ? '#f44336' : '#4ec9b0';
     };
-    if (['sintactico', 'semantico'].includes(fase) && Array.isArray(res.errores_lexicos)) {
-        mostrarErrores('err-lexico', res.errores_lexicos);
-        mostrarErrores('err-sintactico', res.errores_sintacticos || []);
-        if (fase === 'semantico') {
-            mostrarErrores('err-semantico', res.errores_semanticos || [],
-                res.semantico_ejecutado ? '0 errores semánticos detectados.'
-                    : 'Análisis semántico no ejecutado: corrige los errores de las fases anteriores.');
-            document.getElementById('tab-hash').innerHTML = generarTablaSimbolos(res.tabla_simbolos || []);
-            if (res.ast_original) {
-                document.getElementById('tab-sintactico').innerHTML =
-                    '<div class="ast-container">' + renderizarArbol(res.ast_original) + '</div>';
-            }
-            if (res.semantico_ejecutado) {
-                const traza = '<details><summary>Recorrido semántico (' +
-                    res.traza_semantica.length + ' pasos)</summary><pre>' +
-                    escaparHtml(JSON.stringify(res.traza_semantica, null, 2)) + '</pre></details>';
-                displayArea.innerHTML = '<p>' +
-                    (res.semantico_valido ? 'Programa semánticamente válido.' :
-                        res.errores_semanticos.length + ' errores semánticos detectados.') +
-                    '</p><div class="ast-container">' + renderizarArbol(res.arbol_anotado) + '</div>' + traza;
-            }
-        }
-        if (res.errores_lexicos.length) verTabInferior(null, 'err-lexico');
-        else if (res.errores_sintacticos.length) verTabInferior(null, 'err-sintactico');
-        else if (res.errores_semanticos?.length) verTabInferior(null, 'err-semantico');
-        if (res.errores_sistema?.length) {
-            mostrarErrores('err-semantico', res.errores_sistema);
-            verTabInferior(null, 'err-semantico');
-        }
+
+    if (['sintactico', 'semantico', 'intermedio'].includes(fase) && Array.isArray(res.errores_lexicos)) {
+        sincronizarPanelesAnalisis(res, fase, displayArea, mostrarErrores);
     } else {
         mostrarErrores(errorTabMap[fase], res.errores || [],
             res.implementado === false ? 'Esta fase todavía no está implementada.' : '0 errores detectados.');
-        if (res.errores?.length) verTabInferior(null, errorTabMap[fase]);
+        if (res.errores?.length) {
+            limpiarVistasCodigoYEjecucion('Corrige los errores previos antes de generar código o ejecutar.');
+            verTabInferior(null, errorTabMap[fase]);
+        }
     }
 
     displayArea.scrollTop = 0;
     verTab(null, tabMap[fase]);
 }
 
+function sincronizarPanelesAnalisis(res, fase, displayArea, mostrarErrores) {
+    const errsLex = res.errores_lexicos || [];
+    const errsSin = res.errores_sintacticos || [];
+    const errsSem = res.errores_semanticos || [];
+    const errsInt = res.errores_intermedio || [];
+    const errsSis = res.errores_sistema || [];
+
+    mostrarErrores('err-lexico', errsLex);
+    mostrarErrores('err-sintactico', errsSin);
+
+    if (fase === 'semantico' || fase === 'intermedio') {
+        mostrarErrores('err-semantico', errsSem,
+            res.semantico_ejecutado ? '0 errores semánticos detectados.'
+                : 'Análisis semántico no ejecutado: corrige los errores de las fases anteriores.');
+        document.getElementById('tab-hash').innerHTML = generarTablaSimbolos(res.tabla_simbolos || []);
+        if (res.ast_original) {
+            document.getElementById('tab-sintactico').innerHTML =
+                '<div class="ast-container">' + renderizarArbol(res.ast_original) + '</div>';
+        }
+        if (res.semantico_ejecutado) {
+            const traza = '<details><summary>Recorrido semántico (' +
+                (res.traza_semantica || []).length + ' pasos)</summary><pre>' +
+                escaparHtml(JSON.stringify(res.traza_semantica || [], null, 2)) + '</pre></details>';
+            const semPane = document.getElementById('tab-semantico');
+            semPane.innerHTML = '<p>' +
+                (res.semantico_valido ? 'Programa semánticamente válido.' :
+                    errsSem.length + ' errores semánticos detectados.') +
+                '</p><div class="ast-container">' + renderizarArbol(res.arbol_anotado) + '</div>' + traza;
+        } else if (fase === 'semantico') {
+            displayArea.innerText = res.resultado || 'Corrige los errores previos.';
+        }
+    }
+
+    if (fase === 'intermedio') {
+        mostrarErrores('err-intermedio', errsInt,
+            res.tm_generado ? '0 errores de generación detectados.'
+                : 'Código intermedio no generado: corrige los errores de las fases anteriores.');
+    }
+
+    const hayErrores = errsLex.length || errsSin.length || errsSem.length || errsInt.length || errsSis.length
+        || (['semantico', 'intermedio'].includes(fase) && res.semantico_ejecutado === false);
+
+    if (hayErrores) {
+        limpiarVistasCodigoYEjecucion('No se generó código: corrige los errores detectados.');
+    } else if (fase === 'intermedio' && res.tm_generado) {
+        document.getElementById('tab-intermedio').innerHTML = generarVistaTM(res);
+        document.getElementById('tab-ci').innerHTML = generarVistaCI(res);
+        desbloquearEjecucion();
+    } else if (fase === 'semantico' && res.semantico_valido) {
+        desbloquearEjecucion();
+    }
+
+    if (errsLex.length) verTabInferior(null, 'err-lexico');
+    else if (errsSin.length) verTabInferior(null, 'err-sintactico');
+    else if (errsSem.length) verTabInferior(null, 'err-semantico');
+    else if (errsInt.length) verTabInferior(null, 'err-intermedio');
+    if (errsSis.length) {
+        mostrarErrores('err-semantico', errsSis);
+        verTabInferior(null, 'err-semantico');
+    }
+}
+
+function generarVistaTM(res) {
+    const instrucciones = res.instrucciones_tm || [];
+    const mapa = res.mapa_memoria || [];
+    const modo = res.usa_extension_float ? 'TM + extensión float' : 'TM estándar (Louden)';
+    const resumen = `<div class="tm-resumen"><strong>Código Intermedio (.tm)</strong> · ` +
+        `${instrucciones.length} instrucciones · ${escaparHtml(modo)} · ` +
+        `${mapa.length} variables en memoria (gp)</div>`;
+
+    const tablaMapa = mapa.length ? `<details class="tm-details"><summary>Mapa de memoria TM (${mapa.length} slots)</summary>` +
+        `<table class="tabla-tokens"><thead><tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Ámbito</th><th>Slot (gp)</th></tr></thead><tbody>` +
+        mapa.map(m => `<tr><td>${escaparHtml(m.simbolo_id)}</td><td>${escaparHtml(m.nombre)}</td><td>${escaparHtml(m.tipo)}</td><td>${escaparHtml(m.ambito)}</td><td>${escaparHtml(m.slot_tm)}</td></tr>`).join('') +
+        `</tbody></table></details>` : '';
+
+    const tablaInstr = `<table class="tabla-tokens tabla-tm"><thead><tr><th>Dir.</th><th>Instrucción</th><th>Operandos</th><th>Comentario</th></tr></thead><tbody>` +
+        instrucciones.map(i => `<tr><td>${escaparHtml(i.direccion)}</td><td><span class="badge-tm">${escaparHtml(i.opcode)}</span></td>` +
+            `<td><code>${escaparHtml(i.operandos)}</code></td><td>${escaparHtml(i.comentario || '')}</td></tr>`).join('') +
+        `</tbody></table>`;
+
+    const crudo = `<details open class="tm-details"><summary>Listado completo (.tm)</summary>` +
+        `<pre class="codigo-tm-raw">${escaparHtml(res.codigo_tm || '')}</pre></details>`;
+
+    return resumen + tablaMapa + crudo + tablaInstr;
+}
+
+function generarVistaCI(res) {
+    const instrucciones = res.instrucciones_ci || [];
+    const temps = (res.temporales_ci || []).length;
+    const etiqs = (res.etiquetas_ci || []).length;
+    const resumen = `<div class="tm-resumen"><strong>Código intermedio de tres direcciones (.ci)</strong> · ` +
+        `${instrucciones.length} líneas · ${temps} temporales · ${etiqs} etiquetas</div>`;
+    const listado = `<pre class="codigo-ci">${escaparHtml(res.codigo_ci || '')}</pre>`;
+    const tabla = instrucciones.length ? `<details class="tm-details"><summary>Cuádruplos (${instrucciones.length})</summary>` +
+        `<table class="tabla-tokens"><thead><tr><th>#</th><th>Op</th><th>Arg 1</th><th>Arg 2</th><th>Resultado</th></tr></thead><tbody>` +
+        instrucciones.map(i => `<tr><td>${escaparHtml(i.linea)}</td><td><code>${escaparHtml(i.op)}</code></td>` +
+            `<td>${escaparHtml(i.arg1 ?? '—')}</td><td>${escaparHtml(i.arg2 ?? '—')}</td><td>${escaparHtml(i.res ?? '—')}</td></tr>`).join('') +
+        `</tbody></table></details>` : '';
+    return resumen + listado + tabla;
+}
+
 async function exportarSemantico() {
     const codigo = document.getElementById('editor').value;
     const resultado = await eel.exportar_semantico_py(codigo)();
     if (!resultado) return;
-    const panel = document.getElementById('res-ejecucion');
-    panel.innerText = resultado.error || ('Evidencias de fase 3 guardadas en: ' +
+    const consola = document.getElementById('tm-consola') || document.getElementById('res-ejecucion');
+    consola.style.color = resultado.error ? '#f44336' : '#4ec9b0';
+    consola.innerText = resultado.error || ('Evidencias de fase 3 guardadas en: ' +
         resultado.ruta + '\nErrores semánticos registrados: ' + resultado.errores_semanticos);
+    verTabInferior(null, 'res-ejecucion');
+}
+
+async function exportarCodigo() {
+    const codigo = document.getElementById('editor').value;
+    const resultado = await eel.exportar_codigo_py(codigo)();
+    if (!resultado) return;
+    const consola = document.getElementById('tm-consola') || document.getElementById('res-ejecucion');
+    consola.style.color = resultado.error ? '#f44336' : '#4ec9b0';
+    consola.innerText = resultado.error || ('Archivos exportados en: ' +
+        resultado.ruta + '\nGenerados: ' + (resultado.archivos || []).join(', '));
     verTabInferior(null, 'res-ejecucion');
 }
 
@@ -284,11 +422,132 @@ function generarTablaTokens(tokens) {
 }
 
 async function ejecutar() {
-    const resPane = document.getElementById('res-ejecucion');
-    resPane.innerText = "Iniciando ejecución...";
+    const consola = document.getElementById('tm-consola');
+    const estado = document.getElementById('tm-estado');
+    if (consola) {
+        consola.innerText = 'Compilando e iniciando ejecución en TM...';
+        consola.style.color = '#e5e7eb';
+    }
+    if (estado) {
+        estado.innerText = 'Ejecutando...';
+        estado.className = 'tm-estado-badge';
+    }
     verTabInferior(null, 'res-ejecucion');
-    let respuesta = await eel.ejecutar_fase_compilador('ejecucion', document.getElementById('editor').value)();
-    resPane.innerText = respuesta.resultado || respuesta.errores || "Programa finalizado.";
+
+    const codigo = document.getElementById('editor').value;
+    const lote = document.getElementById('tm-entradas-lote')?.value || '';
+    const respuesta = await eel.iniciar_ejecucion_tm(codigo, lote)();
+
+    if (Array.isArray(respuesta.errores_lexicos)) {
+        sincronizarPanelesAnalisis(
+            respuesta,
+            'intermedio',
+            document.getElementById('tab-intermedio'),
+            (id, errores, mensaje = '0 errores detectados.') => {
+                const area = document.getElementById(id);
+                if (!area) return;
+                area.innerText = errores.length ? errores.map(e =>
+                    `Error en Línea ${e.linea ?? 'N/A'}, Columna ${e.columna ?? 'N/A'}: ${e.desc}`
+                ).join('\n') : mensaje;
+                area.style.color = errores.length ? '#f44336' : '#4ec9b0';
+            }
+        );
+    }
+
+    if (!respuesta.tm_generado || !respuesta.ejecucion) {
+        return;
+    }
+
+    renderizarEstadoEjecucion(respuesta.ejecucion, respuesta.sesion_id);
+}
+
+async function enviarEntradaTM() {
+    if (!sesionTmActiva) return;
+    const campo = document.getElementById('tm-input-valor');
+    const errorSpan = document.getElementById('tm-input-error');
+    const valor = campo ? campo.value : '';
+    const respuesta = await eel.enviar_entrada_tm(sesionTmActiva, valor)();
+
+    if (respuesta.error_entrada) {
+        if (errorSpan) errorSpan.innerText = respuesta.error_entrada;
+        campo?.focus?.();
+        return;
+    }
+
+    if (errorSpan) errorSpan.innerText = '';
+    if (campo) campo.value = '';
+    renderizarEstadoEjecucion(respuesta.ejecucion, respuesta.sesion_id);
+}
+
+async function detenerEjecucionTM() {
+    if (!sesionTmActiva) return;
+    const respuesta = await eel.detener_ejecucion_tm(sesionTmActiva)();
+    renderizarEstadoEjecucion(respuesta.ejecucion, null, true);
+}
+
+function renderizarEstadoEjecucion(ejecucion, sesionId, cancelado = false) {
+    sesionTmActiva = sesionId || null;
+    const consola = document.getElementById('tm-consola');
+    const estado = document.getElementById('tm-estado');
+    const inputBar = document.getElementById('tm-input-bar');
+    const promptLbl = document.getElementById('tm-input-prompt');
+    const inputVal = document.getElementById('tm-input-valor');
+    const inputErr = document.getElementById('tm-input-error');
+    const btnStop = document.getElementById('btn-detener-tm');
+
+    if (!ejecucion) return;
+
+    const lineas = [];
+    for (const ent of ejecucion.entradas_consumidas || []) {
+        lineas.push(`IN  > ${ent}`);
+    }
+    for (const sal of ejecucion.salidas || []) {
+        lineas.push(`OUT : ${sal}`);
+    }
+
+    if (ejecucion.estado === 'error' && ejecucion.error) {
+        lineas.push(`ERROR [${ejecucion.error.codigo}] (PC=${ejecucion.error.pc}): ${ejecucion.error.desc}`);
+    } else if (ejecucion.estado === 'esperando_entrada') {
+        const tipo = ejecucion.esperando_tipo === 'float' ? 'flotante (float)' : 'entero (int)';
+        lineas.push(`... esperando entrada de tipo ${tipo} (PC=${ejecucion.pc}) ...`);
+    } else if (ejecucion.estado === 'detenido') {
+        lineas.push(cancelado
+            ? `--- Ejecución detenida por el usuario (${ejecucion.pasos} pasos) ---`
+            : `--- Programa finalizado correctamente (${ejecucion.pasos} pasos) ---`);
+    }
+
+    if (consola) {
+        consola.innerText = lineas.join('\n') || '(Sin salidas)';
+        consola.style.color = ejecucion.estado === 'error' ? '#f44336'
+            : (ejecucion.estado === 'detenido' && !cancelado ? '#4ec9b0' : '#e5e7eb');
+    }
+
+    if (estado) {
+        if (ejecucion.estado === 'error') {
+            estado.innerText = `Error: ${ejecucion.error?.codigo || 'TM'}`;
+            estado.className = 'tm-estado-badge estado-error';
+        } else if (ejecucion.estado === 'esperando_entrada') {
+            estado.innerText = `Esperando entrada (${ejecucion.esperando_tipo || 'int'})`;
+            estado.className = 'tm-estado-badge estado-espera';
+        } else {
+            estado.innerText = cancelado ? 'Detenido' : `Finalizado (${ejecucion.pasos} pasos)`;
+            estado.className = 'tm-estado-badge estado-ok';
+        }
+    }
+
+    if (ejecucion.esperando_entrada) {
+        if (inputBar) inputBar.style.display = 'flex';
+        if (promptLbl) {
+            promptLbl.innerText = ejecucion.esperando_tipo === 'float'
+                ? 'Entrada (float):' : 'Entrada (int):';
+        }
+        if (btnStop) btnStop.disabled = false;
+        inputVal?.focus?.();
+    } else {
+        if (inputBar) inputBar.style.display = 'none';
+        if (inputErr) inputErr.innerText = '';
+        if (btnStop) btnStop.disabled = true;
+    }
 }
 
 function verTab(evt, name) {
@@ -346,6 +605,13 @@ window.onload = () => {
     ed.addEventListener('click', actualizarEditor);
     ed.addEventListener('keyup', actualizarEditor);
     ed.addEventListener('scroll', sincronizarScroll);
+    const inputTm = document.getElementById('tm-input-valor');
+    inputTm?.addEventListener?.('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            enviarEntradaTM();
+        }
+    });
     actualizarEditor();
 };
 

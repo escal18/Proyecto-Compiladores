@@ -1,0 +1,28 @@
+/*
+ * Grupo 10 - Ejercicio 3 (Selectivo): Mayor de tres numeros reales (contemplando empates).
+ *
+ * Juego de pruebas 1:
+ *   Entradas: 4.5, 9.75, 2.1
+ *   Salidas esperadas: 9.75
+ *
+ * Juego de pruebas 2 (empate):
+ *   Entradas: 8.25, 8.25, 3.0
+ *   Salidas esperadas: 8.25
+ */
+main {
+    float a, b, c, mayor;
+
+    cin >> a;
+    cin >> b;
+    cin >> c;
+    if a >= b && a >= c then
+        mayor = a;
+    else
+        if b >= a && b >= c then
+            mayor = b;
+        else
+            mayor = c;
+        end
+    end
+    cout << mayor;
+}

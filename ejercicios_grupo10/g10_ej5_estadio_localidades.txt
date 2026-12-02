@@ -1,0 +1,67 @@
+/*
+ * Grupo 10 - Ejercicio 5 (Repetitivo): Venta de boletos en estadio (5 localidades, centinela -1, -1).
+ * Lee los 5 precios P1..P5 y pares (CLAVE, CANT) hasta (-1, -1).
+ * Imprime por venta: CLAVE, CANT e importe total; al final boletos por tipo y recaudacion total.
+ *
+ * Juego de pruebas 1:
+ *   Entradas: 100.0, 200.0, 300.0, 400.0, 500.0, 1, 2, 3, 4, 1, 3, -1, -1
+ *   Salidas esperadas: 1, 2, 200.0, 3, 4, 1200.0, 1, 3, 300.0, 5, 0, 4, 0, 0, 1700.0
+ *
+ * Juego de pruebas 2:
+ *   Entradas: 50.5, 75.0, 120.0, 180.5, 250.0, 2, 3, 4, 2, 5, 1, -1, -1
+ *   Salidas esperadas: 2, 3, 225.0, 4, 2, 361.0, 5, 1, 250.0, 0, 3, 0, 2, 1, 836.0
+ */
+main {
+    float p1, p2, p3, p4, p5, importe = 0.0, totalEstadio = 0.0;
+    int clave, cant;
+    int c1 = 0, c2 = 0, c3 = 0, c4 = 0, c5 = 0;
+
+    cin >> p1;
+    cin >> p2;
+    cin >> p3;
+    cin >> p4;
+    cin >> p5;
+
+    cin >> clave;
+    cin >> cant;
+    while clave != -1 && cant != -1
+        importe = 0.0;
+        if clave == 1 then
+            importe = p1 * cant;
+            c1 = c1 + cant;
+        else
+            if clave == 2 then
+                importe = p2 * cant;
+                c2 = c2 + cant;
+            else
+                if clave == 3 then
+                    importe = p3 * cant;
+                    c3 = c3 + cant;
+                else
+                    if clave == 4 then
+                        importe = p4 * cant;
+                        c4 = c4 + cant;
+                    else
+                        if clave == 5 then
+                            importe = p5 * cant;
+                            c5 = c5 + cant;
+                        end
+                    end
+                end
+            end
+        end
+        totalEstadio = totalEstadio + importe;
+        cout << clave;
+        cout << cant;
+        cout << importe;
+        cin >> clave;
+        cin >> cant;
+    end
+
+    cout << c1;
+    cout << c2;
+    cout << c3;
+    cout << c4;
+    cout << c5;
+    cout << totalEstadio;
+}

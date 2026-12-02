@@ -30,6 +30,7 @@
                 <a href="#" onclick="compilar('semantico')">Análisis Semántico</a>
                 <a href="#" onclick="exportarSemantico()">Exportar evidencias de fase 3</a>
                 <a href="#" onclick="compilar('intermedio')">Generación de Código Intermedio</a>
+                <a href="#" onclick="exportarCodigo()">Exportar código .tm y .ci</a>
                 <a href="#" onclick="ejecutar()">Ejecución</a>
             </div>
         </div>
@@ -79,7 +80,8 @@
         <button onclick="compilar('semantico')">Sem</button>
         <button onclick="exportarSemantico()">Exportar fase 3</button>
         <button onclick="compilar('intermedio')">Int</button>
-        <button onclick="ejecutar()" class="btn-run">▶</button>
+        <button onclick="exportarCodigo()">Exportar .tm/.ci</button>
+        <button id="btn-ejecutar" onclick="ejecutar()" class="btn-run">▶</button>
     </div>
 
     <main class="main-layout">
@@ -100,13 +102,15 @@
                     <button class="tab-link" onclick="verTab(event, 'tab-sintactico')">Sintáctico</button>
                     <button class="tab-link" onclick="verTab(event, 'tab-semantico')">Semántico</button>
                     <button class="tab-link" onclick="verTab(event, 'tab-hash')">Hash Table</button>
-                    <button class="tab-link" onclick="verTab(event, 'tab-intermedio')">Cód. Intermedio</button>
+                    <button class="tab-link" onclick="verTab(event, 'tab-intermedio')">Código Intermedio</button>
+                    <button class="tab-link" onclick="verTab(event, 'tab-ci')">Código intermedio de tres direcciones</button>
                 </div>
                 <div id="tab-lexico" class="tab-content active">Lista de tokens...</div>
                 <div id="tab-sintactico" class="tab-content">Árbol sintáctico...</div>
                 <div id="tab-semantico" class="tab-content">Validaciones semánticas...</div>
                 <div id="tab-hash" class="tab-content">Tabla de símbolos...</div>
-                <div id="tab-intermedio" class="tab-content">Código de 3 direcciones...</div>
+                <div id="tab-intermedio" class="tab-content">Código objeto TM (.tm)...</div>
+                <div id="tab-ci" class="tab-content">Código intermedio de tres direcciones (.ci)...</div>
             </section>
         </div>
         <section class="bottom-pane">
@@ -121,7 +125,20 @@
             <div id="err-sintactico" class="tab-content-inf">Lista de errores sintácticos...</div>
             <div id="err-semantico" class="tab-content-inf">Lista de errores semánticos...</div>
             <div id="err-intermedio" class="tab-content-inf">Lista de errores codigo intermedio...</div>
-            <div id="res-ejecucion" class="tab-content-inf">Salida del programa compilado...</div>
+            <div id="res-ejecucion" class="tab-content-inf">
+                <div class="tm-toolbar-exec">
+                    <span id="tm-estado" class="tm-estado-badge">Listo para ejecutar</span>
+                    <input id="tm-entradas-lote" type="text" class="tm-input-lote" placeholder="Entradas iniciales opcionales (ej: 5, -1, 3.5)">
+                    <button id="btn-detener-tm" type="button" class="btn-tm-stop" onclick="detenerEjecucionTM()" disabled>Detener</button>
+                </div>
+                <div id="tm-consola" class="tm-consola">Salida del programa compilado...</div>
+                <div id="tm-input-bar" class="tm-input-bar" style="display: none;">
+                    <label id="tm-input-prompt" for="tm-input-valor">Entrada (int):</label>
+                    <input id="tm-input-valor" type="text" placeholder="Escribe el valor y presiona Enter">
+                    <button id="btn-enviar-entrada" type="button" onclick="enviarEntradaTM()">Enviar</button>
+                    <span id="tm-input-error" class="tm-input-error"></span>
+                </div>
+            </div>
         </section>
     </main>
 
